@@ -11,7 +11,7 @@
     { "Sid": "SessionDocument", "Effect": "Allow", "Action": "ssm:StartSession",
       "Resource": "arn:aws:ssm:*:085831228828:document/SSM-SessionManagerRunShell" },
     { "Sid": "ViewDatabases", "Effect": "Allow",
-      "Action": ["rds:DescribeDBInstances", "rds:DescribeDBSnapshots", "rds:DescribeDBLogFiles", "rds:ListTagsForResource"],
+      "Action": ["rds:DescribeDBInstances", "rds:DescribeDBClusters", "rds:DescribeGlobalClusters", "rds:DescribeDBSnapshots", "rds:DescribeDBLogFiles", "rds:ListTagsForResource"],
       "Resource": "*" },
     { "Sid": "ManageReservationDatabase", "Effect": "Allow",
       "Action": ["rds:RebootDBInstance", "rds:CreateDBSnapshot", "rds:DownloadDBLogFilePortion", "rds:StartDBInstance", "rds:StopDBInstance"],
