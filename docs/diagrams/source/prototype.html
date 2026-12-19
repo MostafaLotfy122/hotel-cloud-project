@@ -1,0 +1,91 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css">
+<style>
+.row { display: flex; gap: 22px; align-items: stretch; }
+</style></head><body>
+<svg id="wires"></svg>
+<h1>Prototype architecture on AWS — Global Property Reservation &amp; Dynamic Pricing Engine</h1>
+<div class="sub">Case 27 · IaaS (EC2 + Docker on the AWS Nitro hypervisor) with a managed PostgreSQL datastore · us-east-1 · deployed by CloudFormation</div>
+<div class="row">
+  <div style="width:250px; display:flex; flex-direction:column; gap:16px;">
+    <div class="zone ext" style="padding-top:30px"><span class="lbl">Clients</span>
+      <div class="box c-user" id="guests"><b>Guests</b>Web &amp; mobile browsers searching and booking rooms 24/7</div>
+      <div style="height:10px"></div>
+      <div class="box c-user" id="ota"><b>OTA partners</b>Travel aggregators calling the partner API with an API key</div>
+    </div>
+    <div class="zone ext"><span class="lbl">Project team</span>
+      <div class="box c-user" id="team"><b>Admins / DBA</b>SSH only from the team IP, MFA-protected IAM users</div>
+      <div style="height:10px"></div>
+      <div class="box c-user" id="gh"><b>GitHub Actions</b>Test → package → deploy on push &amp; PR merge (OIDC, no keys)</div>
+    </div>
+  </div>
+  <div style="width:220px;">
+    <div class="zone cf" style="height:100%"><span class="lbl">Cloudflare edge (Zero Trust)</span>
+      <div class="box c-cf" id="cfwaf"><b>WAF + rate limiting</b>Managed rules, custom SQLi/XSS rules, 429 on floods</div><div style="height:10px"></div>
+      <div class="box c-cf" id="cfddos"><b>DDoS protection</b>Always-on L3/4/7 mitigation, Bot Fight Mode</div><div style="height:10px"></div>
+      <div class="box c-cf" id="cftls"><b>TLS 1.3 + post-quantum</b>Hybrid X25519MLKEM768 key exchange at the edge</div><div style="height:10px"></div>
+      <div class="box c-cf" id="cfacc"><b>Access + Tunnel</b>cloudflared agent: outbound-only tunnel; Access policy on admin paths</div>
+    </div>
+  </div>
+  <div class="zone aws" style="flex:1"><span class="lbl">AWS Cloud · region us-east-1</span>
+    <div class="row">
+      <div class="zone vpc" style="flex:1"><span class="lbl">VPC 10.0.0.0/16 (2 Availability Zones)</span>
+        <div class="row">
+          <div class="zone pub" style="width:220px"><span class="lbl">Public subnet 10.0.1.0/24</span>
+            <div class="box c-ec2" id="web"><b>Web server (Client)</b>EC2 t3.micro · Nginx container serving the SPA, reverse proxy /api<br><span class="tag">Role=frontend</span></div><div style="height:12px"></div>
+            <div class="box c-net" id="nat"><b>NAT Gateway</b>Outbound updates for private tier</div><div style="height:12px"></div>
+            <div class="box c-ec2" id="jump"><b>Jump Server</b>EC2 t3.micro bastion · SSH from team IP only · psql client<br><span class="tag">Role=jump</span></div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px; flex:1">
+            <div class="zone priv"><span class="lbl">Private app subnet 10.0.11.0/24</span>
+              <div class="box c-ec2" id="api"><b>API server (Server)</b>EC2 t3.micro · Node.js container: search, booking, loyalty, OTA gateway, GDPR, dynamic pricing worker<br><span class="tag">Role=backend</span></div>
+            </div>
+            <div class="zone iso"><span class="lbl">Isolated DB subnets 10.0.21.0/24 + 10.0.22.0/24 (no internet route)</span>
+              <div class="box c-db" id="db"><b>Amazon RDS for PostgreSQL (Database)</b>Encrypted · password in Secrets Manager · EXCLUDE constraint blocks double-booking</div>
+            </div>
+            <div class="box c-net" id="vpce"><b>S3 gateway endpoint</b>Private path to S3 for releases and images</div>
+          </div>
+        </div>
+      </div>
+      <div style="width:230px; display:flex; flex-direction:column; gap:12px">
+        <div class="box c-sec" id="sm"><b>Secrets Manager + SSM</b>DB credentials, app keys, config parameters</div>
+        <div class="box c-sec" id="iam"><b>IAM</b>Per-tier instance roles, tag-scoped team groups, budget alert</div>
+        <div class="box c-ops" id="cw"><b>CloudWatch</b>Container logs, metric filters, dashboard, alarms, EC2 auto-recover</div>
+        <div class="box c-ops" id="lambda"><b>EventBridge → Lambda → SNS</b>Formatted incident email (bonus)</div>
+        <div class="box c-s3" id="s3"><b>Amazon S3</b>Release artifacts bucket · room-image assets bucket (VPC-endpoint-only policy)</div>
+        <div class="box c-ops" id="ssm"><b>SSM Run Command</b>Agent-based deploys, no inbound SSH needed</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="legend">
+  <span style="--c:#f38020">Guest / partner HTTPS traffic</span>
+  <span style="--c:#2f8f4e">Internal app traffic</span>
+  <span style="--c:#8a4bbf">Admin path via Jump Server</span>
+  <span class="d" style="--c:#c7158d">CI/CD and operations</span>
+</div>
+<script src="wires.js"></script>
+<script>
+function LINKS() {
+  const R = (id) => document.getElementById(id).getBoundingClientRect();
+  const lane = R('guests').top + scrollY + 0; // placeholder
+  const zoneBottom = Math.max(...[...document.querySelectorAll('.zone')].map(z => z.getBoundingClientRect().bottom)) + scrollY;
+  const gapRight = (R('vpce').right + R('sm').left) / 2 + 12;
+  const gapCf = (R('cfwaf').right + R('web').left) / 2 - 30;
+  return [
+    { a: 'guests', b: 'cfwaf', c: 'f38020', label: 'HTTPS' , lx: (R('guests').right + R('cfwaf').left)/2, ly: R('cfwaf').top + scrollY - 2},
+    { a: 'ota', b: 'cfddos', c: 'f38020' },
+    { a: 'cfacc', b: 'web', c: 'f38020', label: 'Tunnel / HTTP', mid: R('cfacc').right + 46 + scrollX },
+    { a: 'web', b: 'api', c: '2f8f4e', label: ':3000' },
+    { a: 'api', b: 'db', c: '2f8f4e', fs: 'b', ts: 't', label: ':5432 TLS', lx: (R('api').left + R('api').right)/2 + 70, ly: R('api').bottom + scrollY + 14 },
+    { a: 'team', b: 'jump', c: '8a4bbf', fs: 'l', ts: 'b', out: 14, lane: zoneBottom + 16, label: 'SSH :22 (team IP only)' },
+    { a: 'jump', b: 'db', c: '8a4bbf', label: 'psql' },
+    { a: 'gh', b: 'ssm', c: 'c7158d', dash: 1, fs: 'b', ts: 'b', lane: zoneBottom + 36, label: 'OIDC → S3 upload + SSM deploy', lx: (R('nat').right + R('vpce').left)/2 + 300 },
+    { a: 'ssm', b: 'api', c: 'c7158d', dash: 1, fs: 'l', ts: 'r', mid: gapRight + scrollX },
+    { a: 'vpce', b: 's3', c: '3f8624', dash: 1, fs: 'r', ts: 'l', mid: gapRight - 12 + scrollX },
+  ];
+}
+</script>
+<script>
+draw(LINKS());
+</script>
+</body></html>

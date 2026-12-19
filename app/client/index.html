@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlobalStay Reservations</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>GlobalStay</h1>
+  <p>Global Property Reservation &amp; Dynamic Pricing Engine</p>
+  <span id="status" class="pill">checking…</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Search availability</h2>
+    <form id="search">
+      <label>Hotel <select id="hotel" required></select></label>
+      <label>Check-in <input type="date" id="checkIn" required></label>
+      <label>Check-out <input type="date" id="checkOut" required></label>
+      <button type="submit">Search</button>
+    </form>
+    <div id="results"></div>
+  </section>
+
+  <section class="card" id="bookCard" hidden>
+    <h2>Book room <span id="bookRoom"></span></h2>
+    <form id="book">
+      <label>Full name <input id="name" required></label>
+      <label>Email <input type="email" id="email" required></label>
+      <label>Card number <input id="card" value="4242 4242 4242 4242" required autocomplete="off"></label>
+      <button type="submit">Confirm booking</button>
+    </form>
+    <p class="hint">Test card only. The card number is tokenised by the API and never stored.</p>
+    <div id="bookResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>Loyalty points</h2>
+    <form id="loyalty">
+      <label>Email <input type="email" id="loyaltyEmail" required></label>
+      <button type="submit">Check</button>
+    </form>
+    <div id="loyaltyResult"></div>
+  </section>
+
+  <section class="card">
+    <h2>Recent dynamic price changes</h2>
+    <div id="prices"></div>
+  </section>
+</main>
+<footer>
+  ECE4307 Cloud Computing · Case 27 · <span id="version"></span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
