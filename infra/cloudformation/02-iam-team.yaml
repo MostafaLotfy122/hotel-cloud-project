@@ -15,13 +15,13 @@ Parameters:
     Description: Temporary console password (must be changed at first sign-in)
   FrontendUser:
     Type: String
-    Default: mostafa.lotfy
+    Default: frontend-dev
   DbaUser:
     Type: String
-    Default: shaden.ibrahim
+    Default: db-admin
   BackendUser:
     Type: String
-    Default: filopater.nabil
+    Default: backend-dev
 
 Resources:
   # ------------------------------------------------ Baseline for every member
