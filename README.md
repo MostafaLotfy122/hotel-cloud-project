@@ -48,3 +48,4 @@ IAM policies, bucket policy and dashboard are in `infra/manual/`. The CloudForma
 | GET | /api/pricing/events | recent price changes from the revenue engine |
 | POST | /api/events/competitor | competitor price event, needs `x-admin-key` |
 | DELETE | /api/guests/:email | GDPR erasure, needs `x-admin-key` |
+<!-- CI/CD demo -->
