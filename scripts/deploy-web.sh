@@ -39,7 +39,7 @@ docker run -d --name hotel-web --restart unless-stopped -p 80:80 -p 443:443 --me
   -v "$CERTS:/etc/nginx/certs:ro" \
   --log-driver awslogs --log-opt awslogs-region="$REGION" \
   --log-opt awslogs-group="/$PROJECT/web" --log-opt awslogs-stream="web-$(hostname)" \
-  nginx:1.27-alpine >/dev/null
+  nginx:1.29-alpine >/dev/null
 
 # Optional Cloudflare Tunnel agent: only runs if a tunnel token parameter exists (not used in the Lab 7 setup).
 if TOKEN=$(aws ssm get-parameter --region "$REGION" --name "/$PROJECT/cloudflare/tunnel-token" --with-decryption --query Parameter.Value --output text 2>/dev/null); then
