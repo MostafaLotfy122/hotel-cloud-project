@@ -92,12 +92,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
-      - name: Show OIDC claims (temporary debug)
-        run: |
-          curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" > tok.json
-          python3 -c "import json,base64;t=json.load(open('tok.json'))['value'].split('.')[1];t+='='*(-len(t)%4);c=json.loads(base64.urlsafe_b64decode(t));print({k:c.get(k) for k in ('sub','aud','iss','environment','repository','ref')})"
-          rm -f tok.json
-
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
