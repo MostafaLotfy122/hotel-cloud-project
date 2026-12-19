@@ -22,15 +22,19 @@ DB_HOST=localhost DB_PASSWORD=postgres node src/index.js &
 npm test          # 6 smoke tests, including a parallel double-booking race
 ```
 
-## Deploy order on AWS (details in the implementation guide)
-1. `04-budget.yaml` – $20 budget alert
-2. `01-hotel-infra.yaml` – VPC, servers, RDS, buckets, secrets, monitoring
-3. `02-iam-team.yaml` – least-privilege team groups and users
-4. `03-github-oidc.yaml` – keyless deploy role; set `AWS_DEPLOY_ROLE_ARN` in GitHub
-5. Push to `main` (or merge a PR) – GitHub Actions tests and deploys
-6. Cloudflare DNS proxy, TLS Full (strict), WAF, rate limit, bots, origin lock, Access + WARP (see cloudflare/README.md)
-7. `05-bonus-alert-lambda.yaml` (bonus) and `scripts/upload-assets.sh`
-8. `scripts/cleanup.sh` when finished
+## Deploy order on AWS
+The team builds the AWS side **by hand in the console**, following course Labs 1 to 7. The ready-to-paste
+IAM policies, bucket policy and dashboard are in `infra/manual/`. The CloudFormation templates in
+`infra/cloudformation/` describe the same design as code and are kept for reference.
+
+1. Budget alert and IAM team (Lab 1)
+2. VPC, subnets, IGW, NAT, route tables, S3 endpoint, security groups (Labs 3 and 5)
+3. S3 buckets, Secrets Manager, RDS PostgreSQL, SSM parameters
+4. EC2 roles, Jump/API/Web servers with Docker (Labs 2, 3 and 7)
+5. CloudWatch logs, metric filters, alarms, SNS, dashboard
+6. GitHub OIDC provider and deploy role; set `AWS_DEPLOY_ROLE_ARN` in GitHub, then push to `main`
+7. Cloudflare DNS proxy, TLS Full (strict), WAF, rate limit, bots, origin lock, Access + WARP (see cloudflare/README.md)
+8. `scripts/cleanup.sh` after the live demo (removes the by-hand build too)
 
 ## API
 | Method | Path | Notes |

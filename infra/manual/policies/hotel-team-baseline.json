@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "SelfServiceCredentials", "Effect": "Allow",
+      "Action": ["iam:ChangePassword", "iam:GetAccountPasswordPolicy", "iam:GetUser", "iam:ListMFADevices",
+                 "iam:CreateVirtualMFADevice", "iam:EnableMFADevice", "iam:ResyncMFADevice", "iam:ListVirtualMFADevices"],
+      "Resource": ["arn:aws:iam::085831228828:user/${aws:username}", "arn:aws:iam::085831228828:mfa/*"] },
+    { "Sid": "ReadOnlyInventory", "Effect": "Allow",
+      "Action": ["ec2:Describe*", "cloudwatch:GetMetricData", "cloudwatch:ListMetrics", "cloudwatch:DescribeAlarms",
+                 "cloudwatch:GetDashboard", "cloudwatch:ListDashboards", "logs:DescribeLogGroups",
+                 "ssm:DescribeInstanceInformation", "ssm:DescribeSessions", "ssm:GetConnectionStatus",
+                 "cloudshell:*", "sts:GetCallerIdentity"],
+      "Resource": "*" },
+    { "Sid": "EndOwnSsmSessions", "Effect": "Allow", "Action": ["ssm:TerminateSession", "ssm:ResumeSession"],
+      "Resource": "arn:aws:ssm:*:085831228828:session/${aws:username}-*" },
+    { "Sid": "DenyEverythingWithoutMfa", "Effect": "Deny",
+      "NotAction": ["iam:ChangePassword", "iam:GetUser", "iam:ListMFADevices", "iam:CreateVirtualMFADevice",
+                    "iam:EnableMFADevice", "iam:ListVirtualMFADevices", "iam:GetAccountPasswordPolicy", "sts:GetSessionToken"],
+      "Resource": "*",
+      "Condition": { "BoolIfExists": { "aws:MultiFactorAuthPresent": "false" } } }
+  ]
+}

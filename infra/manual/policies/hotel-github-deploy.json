@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "UploadReleases", "Effect": "Allow", "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::hotel-artifacts-085831228828-us-east-1/releases/*" },
+    { "Sid": "RunDeployOnProjectServersOnly", "Effect": "Allow", "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ec2:us-east-1:085831228828:instance/*",
+      "Condition": { "StringEquals": { "ssm:resourceTag/Project": "hotel" } } },
+    { "Sid": "ShellDocument", "Effect": "Allow", "Action": "ssm:SendCommand",
+      "Resource": "arn:aws:ssm:us-east-1::document/AWS-RunShellScript" },
+    { "Sid": "TrackDeployments", "Effect": "Allow",
+      "Action": ["ssm:ListCommands", "ssm:ListCommandInvocations", "ssm:GetCommandInvocation", "ec2:DescribeInstances"],
+      "Resource": "*" }
+  ]
+}

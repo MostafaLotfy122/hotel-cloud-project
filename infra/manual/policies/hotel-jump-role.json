@@ -1,0 +1,9 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "ReadHotelParameters", "Effect": "Allow", "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:us-east-1:085831228828:parameter/hotel/*" },
+    { "Sid": "ReadDbPassword", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:us-east-1:085831228828:secret:rds!db-*" }
+  ]
+}

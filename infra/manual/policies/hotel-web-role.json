@@ -1,0 +1,12 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "ReadHotelParameters", "Effect": "Allow", "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:us-east-1:085831228828:parameter/hotel/*" },
+    { "Sid": "DownloadReleases", "Effect": "Allow", "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::hotel-artifacts-085831228828-us-east-1/releases/*" },
+    { "Sid": "WriteWebLogs", "Effect": "Allow",
+      "Action": ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
+      "Resource": "arn:aws:logs:us-east-1:085831228828:log-group:/hotel/web:*" }
+  ]
+}

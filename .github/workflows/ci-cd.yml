@@ -15,7 +15,6 @@ permissions:
 env:
   AWS_REGION: us-east-1
   PROJECT: hotel
-  STACK_NAME: hotel-infra
 
 jobs:
   test:
@@ -99,12 +98,15 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Read stack outputs
+      - name: Find the artifacts bucket and the web server
         id: stack
         run: |
-          out() { aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
-          echo "bucket=$(out ArtifactsBucket)" >> "$GITHUB_OUTPUT"
-          echo "url=$(out WebUrl)" >> "$GITHUB_OUTPUT"
+          ACCT=$(aws sts get-caller-identity --query Account --output text)
+          WEB_IP=$(aws ec2 describe-instances \
+            --filters Name=tag:Role,Values=frontend Name=tag:Project,Values=$PROJECT Name=instance-state-name,Values=running \
+            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+          echo "bucket=$PROJECT-artifacts-$ACCT-$AWS_REGION" >> "$GITHUB_OUTPUT"
+          echo "url=http://$WEB_IP" >> "$GITHUB_OUTPUT"
           echo "version=$(echo ${{ github.event.pull_request.merge_commit_sha || github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
 
       - name: Package release bundles
