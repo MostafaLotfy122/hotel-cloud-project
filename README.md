@@ -24,8 +24,7 @@ npm test          # 6 smoke tests, including a parallel double-booking race
 
 ## Deploy order on AWS
 The team builds the AWS side **by hand in the console**, following course Labs 1 to 7. The ready-to-paste
-IAM policies, bucket policy and dashboard are in `infra/manual/`. The CloudFormation templates in
-`infra/cloudformation/` describe the same design as code and are kept for reference.
+IAM policies, bucket policy and dashboard are in `infra/manual/`.
 
 1. Budget alert and IAM team (Lab 1)
 2. VPC, subnets, IGW, NAT, route tables, S3 endpoint, security groups (Labs 3 and 5)
