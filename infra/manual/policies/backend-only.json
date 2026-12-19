@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "OperateBackendServersOnly", "Effect": "Allow",
+      "Action": ["ec2:StartInstances", "ec2:StopInstances", "ec2:RebootInstances"],
+      "Resource": "arn:aws:ec2:*:085831228828:instance/*",
+      "Condition": { "StringEquals": { "aws:ResourceTag/Role": "backend", "aws:ResourceTag/Project": "hotel" } } },
+    { "Sid": "ShellOnBackendServersOnly", "Effect": "Allow", "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:*:085831228828:instance/*",
+      "Condition": { "StringEquals": { "ssm:resourceTag/Role": "backend" } } },
+    { "Sid": "SessionDocument", "Effect": "Allow", "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ssm:*:085831228828:document/SSM-SessionManagerRunShell" },
+    { "Sid": "ReleaseArtifactsReadOnly", "Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetObject"],
+      "Resource": ["arn:aws:s3:::hotel-artifacts-085831228828-us-east-1", "arn:aws:s3:::hotel-artifacts-085831228828-us-east-1/*"] },
+    { "Sid": "BackendLogs", "Effect": "Allow",
+      "Action": ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:DescribeLogStreams", "logs:StartQuery", "logs:GetQueryResults"],
+      "Resource": "arn:aws:logs:*:085831228828:log-group:/hotel/api:*" },
+    { "Sid": "AlertingLambda", "Effect": "Allow", "Action": ["lambda:GetFunction", "lambda:InvokeFunction", "lambda:ListFunctions"],
+      "Resource": "arn:aws:lambda:*:085831228828:function:hotel-*" },
+    { "Sid": "DeploymentHistory", "Effect": "Allow",
+      "Action": ["ssm:ListCommands", "ssm:ListCommandInvocations", "ssm:GetCommandInvocation"],
+      "Resource": "*" }
+  ]
+}

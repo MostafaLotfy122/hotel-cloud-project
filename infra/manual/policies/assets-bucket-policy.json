@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "ReadOnlyFromOurVpcEndpoint", "Effect": "Allow", "Principal": "*", "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::hotel-assets-085831228828-us-east-1/rooms/*",
+      "Condition": { "StringEquals": { "aws:SourceVpce": "PASTE_YOUR_vpce_ID_HERE" } } },
+    { "Sid": "DenyInsecureTransport", "Effect": "Deny", "Principal": "*", "Action": "s3:*",
+      "Resource": ["arn:aws:s3:::hotel-assets-085831228828-us-east-1", "arn:aws:s3:::hotel-assets-085831228828-us-east-1/*"],
+      "Condition": { "Bool": { "aws:SecureTransport": "false" } } }
+  ]
+}

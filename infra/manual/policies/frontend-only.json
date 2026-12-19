@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    { "Sid": "OperateFrontendServersOnly", "Effect": "Allow",
+      "Action": ["ec2:StartInstances", "ec2:StopInstances", "ec2:RebootInstances"],
+      "Resource": "arn:aws:ec2:*:085831228828:instance/*",
+      "Condition": { "StringEquals": { "aws:ResourceTag/Role": "frontend", "aws:ResourceTag/Project": "hotel" } } },
+    { "Sid": "ShellOnFrontendServersOnly", "Effect": "Allow", "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:*:085831228828:instance/*",
+      "Condition": { "StringEquals": { "ssm:resourceTag/Role": "frontend" } } },
+    { "Sid": "SessionDocument", "Effect": "Allow", "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ssm:*:085831228828:document/SSM-SessionManagerRunShell" },
+    { "Sid": "WebsiteAssets", "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+      "Resource": ["arn:aws:s3:::hotel-assets-085831228828-us-east-1", "arn:aws:s3:::hotel-assets-085831228828-us-east-1/*"] },
+    { "Sid": "FrontendLogs", "Effect": "Allow",
+      "Action": ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:DescribeLogStreams", "logs:StartQuery", "logs:GetQueryResults"],
+      "Resource": "arn:aws:logs:*:085831228828:log-group:/hotel/web:*" }
+  ]
+}

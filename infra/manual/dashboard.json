@@ -1,0 +1,14 @@
+{"widgets":[
+  {"type":"metric","x":0,"y":0,"width":8,"height":6,"properties":{"title":"Requests / 5xx / 4xx","region":"us-east-1","stat":"Sum","period":60,
+    "metrics":[["hotel/App","Requests"],[".","Web5xx"],[".","Web4xx"]]}},
+  {"type":"metric","x":8,"y":0,"width":8,"height":6,"properties":{"title":"API latency (ms)","region":"us-east-1","period":60,
+    "metrics":[["hotel/App","ApiLatencyMs",{"stat":"Average"}],["...",{"stat":"p95"}]]}},
+  {"type":"metric","x":16,"y":0,"width":8,"height":6,"properties":{"title":"Bookings vs double-bookings blocked","region":"us-east-1","stat":"Sum","period":60,
+    "metrics":[["hotel/App","Bookings"],[".","DoubleBookingsBlocked"]]}},
+  {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"EC2 CPU %","region":"us-east-1","stat":"Average","period":60,
+    "metrics":[["AWS/EC2","CPUUtilization","InstanceId","WEB_INSTANCE_ID"],["...","API_INSTANCE_ID"],["...","JUMP_INSTANCE_ID"]]}},
+  {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"RDS CPU % and connections","region":"us-east-1","stat":"Average","period":60,
+    "metrics":[["AWS/RDS","CPUUtilization","DBInstanceIdentifier","hotel-reservations-db"],[".","DatabaseConnections",".",".",{"yAxis":"right"}]]}},
+  {"type":"log","x":0,"y":12,"width":24,"height":6,"properties":{"title":"Latest API events","region":"us-east-1",
+    "query":"SOURCE '/hotel/api' | fields @timestamp, event, path, status, ms | sort @timestamp desc | limit 50"}}
+]}
