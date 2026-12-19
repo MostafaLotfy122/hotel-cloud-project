@@ -1,0 +1,155 @@
+name: CI-CD
+
+# Tests run on every push and every pull request.
+# Deployment to AWS runs on a push to main and when a pull request is merged.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+  PROJECT: hotel
+  STACK_NAME: hotel-infra
+
+jobs:
+  test:
+    name: Build and smoke test
+    if: github.event_name != 'pull_request' || github.event.action != 'closed' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hotel
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: app/server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check client and server
+        run: |
+          node --check ../client/app.js
+          for f in src/*.js; do node --check "$f"; done
+
+      - name: Start API against a throwaway PostgreSQL
+        env:
+          DB_HOST: localhost
+          DB_PASSWORD: postgres
+          APP_VERSION: ci-${{ github.sha }}
+        run: |
+          nohup node src/index.js > api.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS localhost:3000/health && exit 0; sleep 1; done
+          cat api.log; exit 1
+
+      - name: Smoke tests
+        run: npm test
+
+      - name: Docker image builds
+        run: docker build -t hotel-api:ci .
+
+      - name: API log (on failure)
+        if: failure()
+        run: cat api.log
+
+  deploy:
+    name: Deploy to AWS
+    needs: test
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true) ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      id-token: write   # OIDC: short-lived AWS credentials, no stored access keys
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Read stack outputs
+        id: stack
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "bucket=$(out ArtifactsBucket)" >> "$GITHUB_OUTPUT"
+          echo "url=$(out WebUrl)" >> "$GITHUB_OUTPUT"
+          echo "version=$(echo ${{ github.event.pull_request.merge_commit_sha || github.sha }} | cut -c1-7)" >> "$GITHUB_OUTPUT"
+
+      - name: Package release bundles
+        run: |
+          mkdir -p dist/api dist/web
+          cp -r app/server dist/api/server && rm -rf dist/api/server/node_modules dist/api/server/test
+          cp scripts/deploy-api.sh dist/api/
+          cp -r app/client dist/web/client
+          cp scripts/deploy-web.sh dist/web/
+          cp app/server/test/smoke.test.js dist/web/
+          tar czf dist/api.tar.gz -C dist/api .
+          tar czf dist/web.tar.gz -C dist/web .
+
+      - name: Upload release to S3
+        env:
+          BUCKET: ${{ steps.stack.outputs.bucket }}
+          VERSION: ${{ steps.stack.outputs.version }}
+        run: |
+          aws s3 cp dist/api.tar.gz "s3://$BUCKET/releases/$VERSION/api.tar.gz"
+          aws s3 cp dist/web.tar.gz "s3://$BUCKET/releases/$VERSION/web.tar.gz"
+
+      - name: Deploy API (backend) via SSM
+        env:
+          BUCKET: ${{ steps.stack.outputs.bucket }}
+          VERSION: ${{ steps.stack.outputs.version }}
+        run: bash scripts/ssm-deploy.sh backend api.tar.gz deploy-api.sh
+
+      - name: Deploy Web (frontend) via SSM + post-deploy smoke test on the server
+        env:
+          BUCKET: ${{ steps.stack.outputs.bucket }}
+          VERSION: ${{ steps.stack.outputs.version }}
+        run: bash scripts/ssm-deploy.sh frontend web.tar.gz deploy-web.sh
+
+      - name: Public smoke test through Cloudflare (read-only)
+        continue-on-error: true   # Cloudflare bot protection may challenge CI runners
+        working-directory: app/server
+        env:
+          BASE_URL: ${{ vars.PUBLIC_URL || steps.stack.outputs.url }}
+          FULL: 'false'
+          SMOKE_TOKEN: ${{ secrets.SMOKE_TOKEN }}
+        run: |
+          echo "Testing $BASE_URL"
+          npm test
+
+      - name: Summary
+        run: |
+          echo "### Deployed version ${{ steps.stack.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Site: ${{ vars.PUBLIC_URL || steps.stack.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"

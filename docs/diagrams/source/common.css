@@ -1,0 +1,29 @@
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Arial, Helvetica, sans-serif; background: #fff; color: #1b2433; width: 1600px; padding: 28px; position: relative; }
+h1 { font-size: 26px; color: #13294b; margin-bottom: 4px; }
+.sub { color: #5b6578; font-size: 15px; margin-bottom: 18px; }
+.zone { border: 2px dashed #8a96ab; border-radius: 14px; padding: 30px 14px 14px; position: relative; }
+.zone > .lbl { position: absolute; top: 6px; left: 14px; font-weight: 700; font-size: 14px; color: #3b475c; }
+.aws { border: 2px solid #e8891c; background: #fffaf3; }
+.aws > .lbl { color: #b8650a; }
+.vpc { border: 2px solid #2f8f4e; background: #f4fbf6; }
+.vpc > .lbl { color: #22713b; }
+.pub { border: 2px dashed #2f8f4e; background: #e9f7ee; }
+.priv { border: 2px dashed #3466b3; background: #edf3fc; }
+.priv > .lbl { color: #2b558f; }
+.iso { border: 2px dashed #8a4bbf; background: #f6effc; }
+.iso > .lbl { color: #6d3497; }
+.cf { border: 2px solid #f38020; background: #fff4ea; }
+.cf > .lbl { color: #c25e0b; }
+.ext { border: 2px solid #586377; background: #f5f6f8; }
+.box { background: #fff; border: 1.5px solid #c3cad6; border-radius: 10px; padding: 9px 11px; box-shadow: 0 1px 3px #0001; font-size: 13px; line-height: 1.35; }
+.box b { display: block; font-size: 14.5px; color: #13294b; margin-bottom: 2px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #13294b; color: #fff; margin-top: 4px; }
+.c-ec2 { border-left: 6px solid #e8891c; } .c-db { border-left: 6px solid #3466b3; }
+.c-sec { border-left: 6px solid #d13212; } .c-ops { border-left: 6px solid #c7158d; }
+.c-net { border-left: 6px solid #8c4fff; } .c-s3 { border-left: 6px solid #3f8624; }
+.c-cf { border-left: 6px solid #f38020; } .c-user { border-left: 6px solid #586377; }
+svg#wires { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: none; overflow: visible; }
+.legend { margin-top: 56px; font-size: 13px; color: #4a5468; display: flex; gap: 22px; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 28px; height: 0; border-top: 3px solid var(--c); margin-right: 6px; vertical-align: middle; }
+.legend span.d::before { border-top-style: dashed; }

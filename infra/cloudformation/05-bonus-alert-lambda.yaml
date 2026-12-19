@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Case 27 bonus - Lambda alerting. Any hotel-* CloudWatch alarm that changes state
+  triggers a Lambda that formats a readable incident message and publishes it to SNS.
+  (S3 website assets are served by the assets bucket in the main stack.)
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: hotel
+
+Resources:
+  AlertFnRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: publish-alerts
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !ImportValue { 'Fn::Sub': '${ProjectName}-AlertTopicArn' }
+
+  AlertFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-incident-alerter'
+      Runtime: python3.12
+      Handler: index.handler
+      Timeout: 10
+      MemorySize: 128
+      Role: !GetAtt AlertFnRole.Arn
+      Environment:
+        Variables:
+          TOPIC_ARN: !ImportValue { 'Fn::Sub': '${ProjectName}-AlertTopicArn' }
+      Code:
+        ZipFile: |
+          import json, os, boto3
+          sns = boto3.client("sns")
+          ICON = {"ALARM": "[ALARM]", "OK": "[RESOLVED]", "INSUFFICIENT_DATA": "[UNKNOWN]"}
+
+          def handler(event, context):
+              d = event.get("detail", {})
+              name = d.get("alarmName", "unknown")
+              state = d.get("state", {}).get("value", "?")
+              prev = d.get("previousState", {}).get("value", "?")
+              reason = d.get("state", {}).get("reason", "")
+              subject = f"{ICON.get(state, state)} Hotel platform: {name}"[:100]
+              body = (
+                  f"Alarm: {name}\n"
+                  f"State: {prev} -> {state}\n"
+                  f"Time: {event.get('time')}\n"
+                  f"Region: {event.get('region')}\n\n"
+                  f"Reason: {reason}\n\n"
+                  "Runbook: check the hotel-reservations dashboard, then /hotel/api and /hotel/web logs."
+              )
+              print(json.dumps({"event": "alert_sent", "alarm": name, "state": state}))
+              sns.publish(TopicArn=os.environ["TOPIC_ARN"], Subject=subject, Message=body)
+              return {"sent": True}
+
+  AlarmStateRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Route hotel alarm state changes to the alerting Lambda
+      EventPattern:
+        source: [aws.cloudwatch]
+        detail-type: [CloudWatch Alarm State Change]
+        detail:
+          alarmName: [{ prefix: !Sub '${ProjectName}-' }]
+      Targets: [{ Id: alerter, Arn: !GetAtt AlertFunction.Arn }]
+
+  AllowEventBridge:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref AlertFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt AlarmStateRule.Arn
+
+  AlertFnLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-incident-alerter'
+      RetentionInDays: 7

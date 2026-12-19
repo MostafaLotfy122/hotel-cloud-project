@@ -1,0 +1,46 @@
+# Case 27 — Global Property Reservation & Dynamic Pricing Engine
+
+ECE4307 Cloud Computing final project · Mostafa Lotfy (221004144) · Shaden Ibrahim (221004600) · Filopater Nabil (221005930)
+
+A hotel group with 200 properties sells rooms 24/7 through web, mobile and OTA partners. This repo is
+the working AWS prototype: Client (Nginx), Server (Node.js booking + dynamic pricing API), Database
+(RDS PostgreSQL with a no-double-booking constraint), Jump Server, keyless GitHub Actions CI/CD,
+Cloudflare Zero-Trust edge, CloudWatch monitoring and a one-command clean-up.
+
+| Deliverable | File |
+|---|---|
+| Presentation (15 slides) | `deliverables/Case27_Hotel_Reservation_Presentation.pptx` |
+| Implementation guide (Word) | `deliverables/Case27_Implementation_Guide.docx` |
+| Architecture diagrams | `docs/diagrams/` |
+| Cost model (3-year CAPEX vs OPEX) | `docs/cost-estimate.md` |
+
+## Run locally
+```bash
+# needs Node 20+ and a PostgreSQL with a database called "hotel"
+cd app/server && npm ci
+DB_HOST=localhost DB_PASSWORD=postgres node src/index.js &
+npm test          # 6 smoke tests, including a parallel double-booking race
+```
+
+## Deploy order on AWS (details in the implementation guide)
+1. `04-budget.yaml` – $20 budget alert
+2. `01-hotel-infra.yaml` – VPC, servers, RDS, buckets, secrets, monitoring
+3. `02-iam-team.yaml` – least-privilege team groups and users
+4. `03-github-oidc.yaml` – keyless deploy role; set `AWS_DEPLOY_ROLE_ARN` in GitHub
+5. Push to `main` (or merge a PR) – GitHub Actions tests and deploys
+6. Cloudflare DNS proxy, TLS Full (strict), WAF, rate limit, bots, origin lock, Access + WARP (see cloudflare/README.md)
+7. `05-bonus-alert-lambda.yaml` (bonus) and `scripts/upload-assets.sh`
+8. `scripts/cleanup.sh` when finished
+
+## API
+| Method | Path | Notes |
+|---|---|---|
+| GET | /health | API + DB status, version |
+| GET | /api/hotels | hotels |
+| GET | /api/availability?hotel_id&check_in&check_out | free rooms with dynamic price |
+| POST | /api/bookings | tokenises the card, 409 on double booking, awards loyalty points |
+| GET | /api/loyalty/:email | loyalty balance |
+| GET | /api/ota/availability | partner rates, needs `x-partner-key` |
+| GET | /api/pricing/events | recent price changes from the revenue engine |
+| POST | /api/events/competitor | competitor price event, needs `x-admin-key` |
+| DELETE | /api/guests/:email | GDPR erasure, needs `x-admin-key` |
