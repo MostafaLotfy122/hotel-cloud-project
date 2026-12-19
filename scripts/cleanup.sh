@@ -103,7 +103,7 @@ for r in $P-api-role $P-web-role $P-jump-role $P-github-deploy; do
   aws iam delete-role --role-name $r && echo "deleted role $r"
 done
 aws iam delete-open-id-connect-provider --open-id-connect-provider-arn arn:aws:iam::$ACCT:oidc-provider/token.actions.githubusercontent.com 2>/dev/null && echo "deleted GitHub OIDC provider"
-for u in mostafa.lotfy filopater.nabil shaden.ibrahim; do
+for u in frontend-dev backend-dev db-admin mostafa.lotfy filopater.nabil shaden.ibrahim; do
   aws iam get-user --user-name $u >/dev/null 2>&1 || continue
   for g in $(aws iam list-groups-for-user --user-name $u --query 'Groups[].GroupName' --output text); do aws iam remove-user-from-group --user-name $u --group-name $g; done
   for m in $(aws iam list-mfa-devices --user-name $u --query 'MFADevices[].SerialNumber' --output text); do aws iam deactivate-mfa-device --user-name $u --serial-number $m; aws iam delete-virtual-mfa-device --serial-number $m; done
