@@ -1,7 +1,5 @@
 name: CI-CD
 
-# Tests run on every push and every pull request.
-# Deployment to AWS runs on a push to main and when a pull request is merged.
 on:
   push:
     branches: ['**']
@@ -85,7 +83,7 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     permissions:
-      id-token: write   # OIDC: short-lived AWS credentials, no stored access keys
+      id-token: write
       contents: read
     steps:
       - uses: actions/checkout@v4
@@ -141,7 +139,7 @@ jobs:
         run: bash scripts/ssm-deploy.sh frontend web.tar.gz deploy-web.sh
 
       - name: Public smoke test through Cloudflare (read-only)
-        continue-on-error: true   # Cloudflare bot protection may challenge CI runners
+        continue-on-error: true
         working-directory: app/server
         env:
           BASE_URL: ${{ vars.PUBLIC_URL || steps.stack.outputs.url }}

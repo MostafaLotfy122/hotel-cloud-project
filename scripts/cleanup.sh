@@ -1,11 +1,9 @@
 #!/bin/bash
-# Removes every temporary resource and prints proof that nothing is left.
-# Run in CloudShell as the admin user. Keeps the budget (delete it last if wanted).
 set -u
 REGION=us-east-1; P=hotel
 ACCT=$(aws sts get-caller-identity --query Account --output text)
 
-empty() { # delete every object version so the bucket can be removed
+empty() {
   local b="$1"
   aws s3api head-bucket --bucket "$b" 2>/dev/null || return 0
   aws s3 rm "s3://$b" --recursive --only-show-errors
@@ -17,10 +15,6 @@ PY
 empty "$P-artifacts-$ACCT-$REGION"
 empty "$P-assets-$ACCT-$REGION"
 
-# ---------------------------------------------------------------------------
-# Resources built in the console.
-# Same order as the labs' clean-up: servers and DB first, then NAT, then the network.
-# ---------------------------------------------------------------------------
 echo "== Servers (tag Project=$P)"
 IDS=$(aws ec2 describe-instances --region $REGION --filters Name=tag:Project,Values=$P Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId' --output text)
 if [ -n "$IDS" ]; then
@@ -45,7 +39,6 @@ if [ "$VPC" != "None" ] && [ -n "$VPC" ]; then
   for e in $(aws ec2 describe-vpc-endpoints --region $REGION --filters Name=vpc-id,Values=$VPC --query 'VpcEndpoints[].VpcEndpointId' --output text); do
     aws ec2 delete-vpc-endpoints --region $REGION --vpc-endpoint-ids $e >/dev/null && echo "deleted endpoint $e"
   done
-  # Security groups point at each other: remove their rules first, then the groups
   SGS=$(aws ec2 describe-security-groups --region $REGION --filters Name=vpc-id,Values=$VPC --query "SecurityGroups[?GroupName!='default'].GroupId" --output text)
   for g in $SGS; do
     R=$(aws ec2 describe-security-group-rules --region $REGION --filters Name=group-id,Values=$g --query 'SecurityGroupRules[?!IsEgress].SecurityGroupRuleId' --output text)

@@ -1,5 +1,3 @@
-// Draws arrows between element ids.
-// link: {a, b, c(color), dash, label, fs, ts, lane (y for bottom bus), mid (x for vertical channel)}
 function draw(links) {
   const svg = document.getElementById('wires');
   svg.setAttribute('width', document.body.scrollWidth);

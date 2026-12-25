@@ -1,5 +1,4 @@
 #!/bin/bash
-# Runs ON the web server (sent by GitHub Actions through SSM Run Command).
 set -euo pipefail
 VERSION="$1"; REGION="$2"; PROJECT="${3:-hotel}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -10,13 +9,12 @@ ASSETS_HOST="$(getp "/$PROJECT/assets/bucket").s3.$REGION.amazonaws.com"
 
 getsecure() { aws ssm get-parameter --region "$REGION" --name "$1" --with-decryption --query Parameter.Value --output text 2>/dev/null; }
 
-SITE=/opt/hotel/web/$VERSION          # public web root
-CONF=/opt/hotel/web-conf/$VERSION     # nginx config (holds the origin secret) - never inside the web root
+SITE=/opt/hotel/web/$VERSION
+CONF=/opt/hotel/web-conf/$VERSION
 mkdir -p "$SITE" "$CONF"; chmod 700 "$CONF"
 cp -r "$HERE/client/." "$SITE/"
 rm -f "$SITE/nginx.conf"
 
-# Lab 7 step 4: Cloudflare Origin CA certificate for TLS Full (strict), stored as SecureString parameters.
 CERTS=/opt/hotel/certs; mkdir -p "$CERTS"; : > "$CONF/tls.inc"
 if CERT=$(getsecure "/$PROJECT/cloudflare/origin-cert") && KEY=$(getsecure "/$PROJECT/cloudflare/origin-key"); then
   (umask 077; printf '%s\n' "$CERT" > "$CERTS/origin.pem"; printf '%s\n' "$KEY" > "$CERTS/origin.key")
@@ -24,7 +22,6 @@ if CERT=$(getsecure "/$PROJECT/cloudflare/origin-cert") && KEY=$(getsecure "/$PR
   echo "HTTPS 443 enabled with the Cloudflare Origin certificate"
 fi
 
-# Lab 7 step 10c: only requests carrying our zone's X-Origin-Secret header are served on 443.
 NEED=0; SECRET=unset
 if S=$(getsecure "/$PROJECT/cloudflare/origin-secret"); then NEED=1; SECRET="$S"; echo "X-Origin-Secret check enabled"; fi
 
@@ -41,7 +38,6 @@ docker run -d --name hotel-web --restart unless-stopped -p 80:80 -p 443:443 --me
   --log-opt awslogs-group="/$PROJECT/web" --log-opt awslogs-stream="web-$(hostname)" \
   nginx:1.29-alpine >/dev/null
 
-# Optional Cloudflare Tunnel agent: only runs if a tunnel token parameter exists (not used in the Lab 7 setup).
 if TOKEN=$(aws ssm get-parameter --region "$REGION" --name "/$PROJECT/cloudflare/tunnel-token" --with-decryption --query Parameter.Value --output text 2>/dev/null); then
   if ! docker ps --format '{{.Names}}' | grep -q '^cloudflared$'; then
     docker run -d --name cloudflared --restart unless-stopped --network host \
@@ -55,6 +51,5 @@ for _ in $(seq 1 15); do curl -fsS http://127.0.0.1/nginx-health >/dev/null && c
 [ "$ok" = 1 ] || { docker logs --tail 40 hotel-web; exit 1; }
 echo; echo "Web $VERSION deployed - running post-deploy smoke test through Nginx -> API -> RDS"
 
-# Post-deploy smoke test on the real stack (read-only checks), inside a throwaway Node container.
 docker run --rm --network host -e BASE_URL=http://127.0.0.1 -e FULL=false \
   -v "$HERE/smoke.test.js:/t/smoke.test.js:ro" node:20-alpine node --test /t/smoke.test.js

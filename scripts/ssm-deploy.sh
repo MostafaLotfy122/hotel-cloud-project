@@ -1,6 +1,4 @@
 #!/bin/bash
-# Used by GitHub Actions: run a deploy command on every server with a given Role tag
-# through SSM Run Command (no SSH keys, no open ports), then wait for the result.
 set -euo pipefail
 ROLE="$1"; BUNDLE="$2"; SCRIPT="$3"
 : "${BUCKET:?}" "${VERSION:?}" "${AWS_REGION:?}" "${PROJECT:=hotel}"

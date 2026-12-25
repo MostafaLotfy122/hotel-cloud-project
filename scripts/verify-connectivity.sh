@@ -1,6 +1,4 @@
 #!/bin/bash
-# Run ON the Jump Server. Proves the Jump Server is the controlled path to the
-# internal API and the database.  Usage: bash verify-connectivity.sh
 set -u
 REGION=us-east-1
 getp() { aws ssm get-parameter --region $REGION --name "$1" --query Parameter.Value --output text; }

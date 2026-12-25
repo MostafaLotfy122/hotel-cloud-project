@@ -8,8 +8,6 @@ const pool = new Pool({
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASSWORD || 'postgres',
   database: process.env.DB_NAME || 'hotel',
-  // RDS for PostgreSQL forces TLS; the RDS CA is not bundled in the container,
-  // so we encrypt without pinning the CA in this prototype.
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
   max: 10,
   idleTimeoutMillis: 30000,

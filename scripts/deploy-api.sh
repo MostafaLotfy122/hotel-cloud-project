@@ -1,6 +1,4 @@
 #!/bin/bash
-# Runs ON the API server (sent by GitHub Actions through SSM Run Command).
-# Builds the API container and swaps it in; rolls back if the health check fails.
 set -euo pipefail
 VERSION="$1"; REGION="$2"; PROJECT="${3:-hotel}"
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -1,7 +1,4 @@
 #!/bin/bash
-# Lab 7-style attack checks against OUR OWN site only. Run in Git Bash (or CloudShell) after each
-# Cloudflare step and write the codes into the results table.   bash edge-tests.sh <base-url>
-#   200 = reached the app   403 = blocked by Cloudflare WAF   429 = rate limited   400/404 = app said no
 set -u
 D="${1:?usage: edge-tests.sh http://<WebPublicIp> | https://hotel.<your-domain>}"
 T() { local l="$1"; shift; printf '%-28s %s\n' "$l" "$(curl -s -o /dev/null --max-time 10 -w '%{http_code}' "$@")"; }

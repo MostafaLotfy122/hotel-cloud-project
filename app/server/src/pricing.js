@@ -1,7 +1,3 @@
-// Dynamic Revenue Engine (event-driven worker).
-// Reacts to "booking.created" and "competitor.price" events and adjusts the
-// rate multiplier for a hotel + room type. In production this runs as a
-// separate worker fed by SQS/EventBridge; here it runs in-process.
 const { EventEmitter } = require('events');
 const { pool } = require('./db');
 const log = require('./log');
@@ -12,7 +8,7 @@ const MAX = 1.6;
 const clamp = (v) => Math.min(MAX, Math.max(MIN, Math.round(v * 100) / 100));
 
 function seasonalBoost(date = new Date()) {
-  const m = date.getUTCMonth() + 1; // peak: summer and December holidays
+  const m = date.getUTCMonth() + 1;
   return [6, 7, 8, 12].includes(m) ? 0.15 : 0;
 }
 
@@ -75,7 +71,6 @@ bus.on('booking.created', async ({ hotelId, roomType, checkIn }) => {
 
 bus.on('competitor.price', async ({ hotelId, roomType, competitorPrice, ourPrice, current }) => {
   try {
-    // Undercut a cheaper competitor by up to 5%, or recover 5% when we are cheaper.
     const next = competitorPrice < ourPrice ? current * 0.95 : current * 1.05;
     await setMultiplier(hotelId, roomType, next, `competitor:${competitorPrice}`, null);
   } catch (e) {

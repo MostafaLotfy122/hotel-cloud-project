@@ -1,6 +1,3 @@
-// Global Property Reservation & Dynamic Pricing Engine - mock API server.
-// Stateless: every request carries everything it needs, all state lives in
-// PostgreSQL, so any number of identical containers can run behind a load balancer.
 const express = require('express');
 const os = require('os');
 const crypto = require('crypto');
@@ -17,7 +14,6 @@ const VERSION = process.env.APP_VERSION || 'dev';
 const OTA_KEYS = (process.env.OTA_KEYS || 'demo-ota-key').split(',').map((s) => s.trim()).filter(Boolean);
 const ADMIN_KEY = process.env.ADMIN_KEY || 'dev-admin-key';
 
-// Request logging (one JSON line per request, picked up by CloudWatch metric filters)
 app.use((req, res, next) => {
   const start = process.hrtime.bigint();
   req.id = req.get('x-request-id') || crypto.randomUUID();
@@ -49,14 +45,12 @@ function requirePartner(req, res, next) {
   next();
 }
 
-// ---------- Health ----------
 app.get('/health', wrap(async (req, res) => {
   let db = 'up';
   try { await pool.query('SELECT 1'); } catch { db = 'down'; }
   res.status(db === 'up' ? 200 : 503).json({ status: db === 'up' ? 'ok' : 'degraded', db, version: VERSION, host: os.hostname() });
 }));
 
-// ---------- Catalogue & availability ----------
 app.get('/api/hotels', wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT id, name, city, country, timezone FROM hotels ORDER BY id');
   res.json(rows);
@@ -98,7 +92,6 @@ app.get('/api/availability', wrap(async (req, res) => {
   res.json(await availability(Number(req.query.hotel_id), req.query.check_in, req.query.check_out));
 }));
 
-// ---------- OTA partner gateway ----------
 app.get('/api/ota/availability', requirePartner, wrap(async (req, res) => {
   const err = validateStay(req.query);
   if (err) return res.status(400).json({ error: err });
@@ -106,7 +99,6 @@ app.get('/api/ota/availability', requirePartner, wrap(async (req, res) => {
   res.json({ partner_rate: true, rooms: rooms.map((r) => ({ ...r, total_price: Math.round(r.total_price * 0.9 * 100) / 100 })) });
 }));
 
-// ---------- Booking (double-booking safe) ----------
 app.post('/api/bookings', wrap(async (req, res) => {
   const b = req.body || {};
   const roomId = Number(b.room_id);
@@ -153,7 +145,7 @@ app.post('/api/bookings', wrap(async (req, res) => {
     });
   } catch (e) {
     await client.query('ROLLBACK').catch(() => {});
-    if (e.code === '23P01') { // exclusion_violation -> room already booked for those dates
+    if (e.code === '23P01') {
       log.warn('booking_conflict', { roomId, check_in: b.check_in, check_out: b.check_out });
       return res.status(409).json({ error: 'room already booked for these dates' });
     }
@@ -171,14 +163,12 @@ app.get('/api/bookings/:id', wrap(async (req, res) => {
   res.json(rows[0]);
 }));
 
-// ---------- Loyalty ----------
 app.get('/api/loyalty/:email', wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT loyalty_points, card_last4 FROM guests WHERE email=$1', [req.params.email.toLowerCase()]);
   if (!rows.length) return res.status(404).json({ error: 'guest not found' });
   res.json(rows[0]);
 }));
 
-// ---------- Dynamic pricing ----------
 app.get('/api/pricing/events', wrap(async (req, res) => {
   const { rows } = await pool.query('SELECT * FROM price_events ORDER BY id DESC LIMIT 20');
   res.json(rows);
@@ -198,7 +188,6 @@ app.post('/api/events/competitor', requireAdmin, wrap(async (req, res) => {
   res.status(202).json({ accepted: true });
 }));
 
-// ---------- GDPR right to be forgotten ----------
 app.delete('/api/guests/:email', requireAdmin, wrap(async (req, res) => {
   const email = req.params.email.toLowerCase();
   const { rows } = await pool.query(

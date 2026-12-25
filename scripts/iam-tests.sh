@@ -1,7 +1,4 @@
 #!/bin/bash
-# Run in AWS CloudShell while signed in as a team member (no access keys needed).
-# Prints ALLOWED / DENIED for each check so you can screenshot both outcomes.
-#   bash iam-tests.sh frontend|backend|dba
 set -u
 ROLE="${1:?usage: iam-tests.sh frontend|backend|dba}"
 REGION="${AWS_REGION:-us-east-1}"; P=hotel
@@ -12,13 +9,12 @@ WEB=$(id_of frontend); API=$(id_of backend); JUMP=$(id_of jump)
 ASSETS="$P-assets-$ACCT-$REGION"; ARTIFACTS="$P-artifacts-$ACCT-$REGION"
 DB="$P-reservations-db"
 
-check() { # label, command...
+check() {
   local label="$1"; shift
   if out=$("$@" 2>&1); then echo "ALLOWED  | $label"; else
     if grep -qiE "AccessDenied|UnauthorizedOperation|not authorized" <<<"$out"; then echo "DENIED   | $label"; else echo "ERROR    | $label: ${out:0:120}"; fi
   fi
 }
-# --dry-run lets EC2 check permissions without actually rebooting anything
 reboot() { aws ec2 reboot-instances --region "$REGION" --instance-ids "$1" --dry-run 2>&1 | grep -q DryRunOperation && return 0 || { aws ec2 reboot-instances --region "$REGION" --instance-ids "$1" --dry-run; return 1; }; }
 
 echo "--- $ROLE ---"

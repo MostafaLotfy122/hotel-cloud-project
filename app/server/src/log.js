@@ -1,5 +1,3 @@
-// Structured JSON logs -> stdout -> Docker awslogs driver -> CloudWatch Logs.
-// Never log card numbers or other secrets.
 function out(level, event, fields = {}) {
   process.stdout.write(JSON.stringify({ ts: new Date().toISOString(), level, event, ...fields }) + '\n');
 }

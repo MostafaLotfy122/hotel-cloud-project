@@ -1,6 +1,3 @@
-// Mock PCI-DSS token vault. The card number (PAN) is validated, replaced by a
-// keyed, irreversible token and dropped. Only the token and last 4 digits are
-// stored. In production this is a PCI-certified vault (e.g. Stripe/Adyen).
 const crypto = require('crypto');
 
 function luhnValid(pan) {

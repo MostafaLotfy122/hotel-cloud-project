@@ -1,5 +1,3 @@
-// Client mock app: a stateless single page that talks to the API through the
-// same origin (/api), so it works behind Cloudflare -> Nginx -> API.
 const $ = (id) => document.getElementById(id);
 let selected = null;
 
@@ -71,7 +69,6 @@ $('search').addEventListener('submit', async (e) => {
     t.append(row(['Room', 'Type', 'Base', 'Tonight', 'Total', ''], 'th'));
     rooms.forEach((r) => {
       const tr = row([r.room_number, r.room_type, money(r.base_price), money(r.nightly_price), money(r.total_price)]);
-      // Room photo served from S3 (bonus: S3 website assets). Hidden if not uploaded yet.
       const img = el('img', undefined, 'thumb');
       img.alt = r.room_type;
       img.addEventListener('error', () => img.remove());

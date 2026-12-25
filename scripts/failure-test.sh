@@ -1,7 +1,4 @@
 #!/bin/bash
-# Design-for-failure evidence. Run in CloudShell as the admin (or backend user for step 1).
-#  1. Kill the API container -> Docker restart policy brings it back.
-#  2. Reboot the database -> API returns 503 "degraded" then recovers automatically.
 set -u
 REGION=us-east-1
 URL="${1:?usage: failure-test.sh <base-url>}"
