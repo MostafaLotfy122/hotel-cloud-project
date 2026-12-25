@@ -1,7 +1,6 @@
 #!/bin/bash
 # Removes every temporary resource and prints proof that nothing is left.
-# Run in CloudShell as the admin user. Works for both the CloudFormation build and the
-# by-hand console build. Keeps the budget (delete it last if wanted).
+# Run in CloudShell as the admin user. Keeps the budget (delete it last if wanted).
 set -u
 REGION=us-east-1; P=hotel
 ACCT=$(aws sts get-caller-identity --query Account --output text)
@@ -18,16 +17,8 @@ PY
 empty "$P-artifacts-$ACCT-$REGION"
 empty "$P-assets-$ACCT-$REGION"
 
-for s in $P-alert-lambda $P-github-oidc $P-iam-team $P-infra; do
-  if aws cloudformation describe-stacks --region $REGION --stack-name "$s" >/dev/null 2>&1; then
-    echo "Deleting stack $s ..."
-    aws cloudformation delete-stack --region $REGION --stack-name "$s"
-    aws cloudformation wait stack-delete-complete --region $REGION --stack-name "$s" && echo "  $s deleted"
-  fi
-done
-
 # ---------------------------------------------------------------------------
-# Resources built BY HAND in the console (Milestone 2 manual build).
+# Resources built in the console.
 # Same order as the labs' clean-up: servers and DB first, then NAT, then the network.
 # ---------------------------------------------------------------------------
 echo "== Servers (tag Project=$P)"
@@ -143,6 +134,5 @@ echo "NAT gateways:";     aws ec2 describe-nat-gateways --region $REGION --filte
 echo "Elastic IPs:";      aws ec2 describe-addresses --region $REGION --filters Name=tag:Project,Values=$P --query 'Addresses[].PublicIp' --output text
 echo "S3 buckets:";       aws s3 ls | grep "$P-" || true
 echo "Prefix lists:";     aws ec2 describe-managed-prefix-lists --region $REGION --filters Name=prefix-list-name,Values=$P-cloudflare-v4 --query 'PrefixLists[].PrefixListId' --output text
-echo "Stacks:";           aws cloudformation list-stacks --region $REGION --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE DELETE_FAILED --query "StackSummaries[?starts_with(StackName,'$P')].StackName" --output text
 echo "Tagged resources:"; aws resourcegroupstaggingapi get-resources --region $REGION --tag-filters Key=Project,Values=$P --query 'ResourceTagMappingList[].ResourceARN' --output text
 echo "(Empty lists above = everything is cleaned up. Tagging API can lag a few minutes.)"

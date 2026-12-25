@@ -32,7 +32,7 @@ IAM policies, bucket policy and dashboard are in `infra/manual/`.
 4. EC2 roles, Jump/API/Web servers with Docker (Labs 2, 3 and 7)
 5. CloudWatch logs, metric filters, alarms, SNS, dashboard
 6. GitHub OIDC provider and deploy role; set `AWS_DEPLOY_ROLE_ARN` in GitHub, then push to `main`
-7. Cloudflare DNS proxy, TLS Full (strict), WAF, rate limit, bots, origin lock, Access + WARP (see cloudflare/README.md)
+7. Cloudflare DNS proxy, TLS Full (strict), WAF, rate limit, bots, origin lock, WARP (see cloudflare/README.md)
 8. `scripts/cleanup.sh` after the live demo (removes the by-hand build too)
 
 ## API
